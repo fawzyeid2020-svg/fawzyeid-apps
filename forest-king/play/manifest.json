@@ -1,0 +1,17 @@
+{
+  "name": "ملك الغابة – مغامرة الحساب",
+  "short_name": "ملك الغابة",
+  "description": "مغامرة ثلاثية الأبعاد لتعلّم الجمع والطرح للأطفال",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#4fa8ff",
+  "theme_color": "#4fa8ff",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
