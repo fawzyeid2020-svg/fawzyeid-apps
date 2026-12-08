@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#4fa8ff">
+<meta name="color-scheme" content="only light">
+<meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ملك الغابة – مغامرة الحساب</title>
@@ -272,11 +274,35 @@ details.settings summary::-webkit-details-marker{display:none}
   .bar{height:12px;border-width:2px}.progress span{font-size:.72rem}
   #rotateHint{bottom:auto;top:calc(max(4px,env(safe-area-inset-top)) + 74px);font-size:.85rem;padding:5px 12px}
 }
+
+/* smaller question card on phones */
+@media (orientation:portrait) and (max-width:600px){
+  #panel{max-height:44vh;gap:5px;left:10px;right:10px;bottom:max(8px,env(safe-area-inset-bottom))}
+  .mascot-row svg{width:34px;height:34px}
+  .bubble{font-size:.85rem;padding:5px 10px;min-height:0;border-radius:14px}
+  .qcard{padding:8px 10px 10px;gap:7px;border-radius:20px;border-width:3px}
+  .qlabel{font-size:.78rem;padding:1px 8px}
+  .expr{font-size:clamp(1.5rem,7.5vw,2rem);gap:6px;padding:0}
+  .expr .n,.expr .q{padding:4px 9px 2px;border-width:3px;border-radius:12px;box-shadow:0 3px 0 #bae6fd}
+  .choices{gap:8px}
+  .choice{min-height:46px;font-size:1.55rem;border-radius:14px}
+  .hint-row .btn{min-height:36px;font-size:.95rem;padding:4px 16px}
+  #toast{bottom:calc(44vh + 14px)}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #panel{width:min(37vw,320px)}
+  .expr{font-size:clamp(1.2rem,6vh,1.8rem)}
+  .expr .n,.expr .q{padding:3px 7px 1px}
+  .choice{min-height:clamp(32px,10vh,44px);font-size:clamp(1.1rem,5.5vh,1.55rem)}
+  .hint-row .btn{min-height:30px;font-size:.85rem;padding:2px 12px}
+  #toast{left:calc((100vw - min(37vw,320px) - 20px)/2)}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style>
+<meta name="theme-color" content="#4fa8ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="ملك الغابة">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
@@ -676,7 +702,7 @@ const World=(function(){
   const LCOL=[0xef4444,0xf97316,0xeab308,0x22c55e,0x06b6d4,0x3b82f6,0x8b5cf6,0xec4899,0xf43f5e,0x14b8a6];
   let coins3d=[],hemi,sunDisk,halo,starPts,fireflies,lantern,pet=null,butterflies=[],birds=[],chests={},theme=0,curLook={},renderer,scene,camera,sun,clock,kid=null,kidGender="boy",animals=[],clouds=[],flag,signs=[],stars=[],ring,fireworks=[];
   let kidSpin=false,mode="intro",shake=0,level=0,kidBusy=false,view={x:0,y:0},kidYaw=.35;
-  const camPos=V3(0,40,70),camLook=V3(0,14,0);
+  const camPos=V3(0,40,70),camLook=V3(0,14,0),perf={n:0,sum:0};W.quality=2;
 
   // toon shading
   const gmap=new THREE.DataTexture(new Uint8Array([110,110,110,255,185,185,185,255,255,255,255,255]),3,1);gmap.needsUpdate=true;gmap.minFilter=gmap.magFilter=THREE.NearestFilter;
@@ -817,7 +843,7 @@ const World=(function(){
   W.init=function(canvas){
     try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});}catch(e){return false;}
     if(!renderer.getContext())return false;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     scene=new THREE.Scene();
     const bg=document.createElement("canvas");bg.width=2;bg.height=256;const bgc=bg.getContext("2d"),gr=bgc.createLinearGradient(0,0,0,256);gr.addColorStop(0,"#3d9bff");gr.addColorStop(.55,"#a6dcff");gr.addColorStop(1,"#e6f7ff");bgc.fillStyle=gr;bgc.fillRect(0,0,2,256);
@@ -1034,7 +1060,9 @@ const World=(function(){
   /* --- main loop --- */
   const tmpPos=V3(0,0,0),tmpLook=V3(0,0,0);
   function loop(){
-    const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+    const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05),t=clock.elapsedTime;
+    if(!document.hidden&&t>3&&W.quality>0){perf.n++;perf.sum+=rawDt;if(perf.n>=90){const avg=perf.sum/perf.n;perf.n=0;perf.sum=0;
+      if(avg>1/28){W.quality--;if(W.quality===1){renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));}else{renderer.setPixelRatio(1);sun.castShadow=false;}W.resize();}}}
     // idle kid
     if(kid&&!kidBusy){const base=STN[level];kid.g.position.y=base.y+(mode==="win"?Math.abs(Math.sin(t*5))*.8:0);kid.body.position.y=Math.abs(Math.sin(t*2.5))*.05;kid.arms[0].rotation.x=mode==="win"?-2.6:Math.sin(t*2)*.15;kid.arms[1].rotation.x=mode==="win"?-2.6:-Math.sin(t*2)*.15;if(mode==="win")kid.g.rotation.y+=dt*3;}
     if(kid&&mode==="closet"&&!kidSpin){kid.g.rotation.y=Math.sin(t*.8)*.7;}else if(kid&&mode!=="win"&&!kidSpin){kid.g.rotation.y+= (kidYaw-kid.g.rotation.y)*Math.min(1,dt*8);}
